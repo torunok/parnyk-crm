@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8f4">
+  <meta name="robots" content="noindex">
+  <title>Архів накладних · Парник CRM</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="kicker">Архів</p>
+      <h1>Накладні</h1>
+    </div>
+    <details class="actions-menu" open>
+      <summary class="button button--quiet actions-menu__toggle">Дії</summary>
+      <div class="topbar__actions">
+      <div class="action-group action-group--nav">
+        <a class="button button--section" href="./">Створити накладну</a>
+        <a class="button button--section" href="admin.html">Адмін</a>
+      </div>
+      <div class="action-group action-group--export">
+        <a class="button button--quiet" id="csvFiltered" href="api/report.csv?period=custom">CSV фільтр</a>
+        <button class="button button--quiet" id="printArchive" type="button">Друк</button>
+      </div>
+      </div>
+    </details>
+  </header>
+
+  <main class="shell archive-page">
+    <section class="archive-panel">
+      <div class="section-head archive-head">
+        <div>
+          <p class="kicker">Збережені накладні</p>
+          <h2>Усі попередні дні</h2>
+        </div>
+        <div class="archive-controls">
+          <div class="control-group">
+            <span>Перегляд</span>
+            <select id="archivePeriod" aria-label="Групування архіву">
+              <option value="day">По днях</option>
+              <option value="month">По місяцях</option>
+              <option value="year">По роках</option>
+            </select>
+            <select id="archiveSort" aria-label="Сортування архіву">
+              <option value="desc">Нові зверху</option>
+              <option value="asc">Старі зверху</option>
+            </select>
+            <select id="archiveSortBy" aria-label="Поле сортування">
+              <option value="date">За датою</option>
+              <option value="total">За сумою</option>
+              <option value="count">За кількістю рядків</option>
+              <option value="quantity">За кількістю товару</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <span>Період</span>
+            <select id="quickRange" aria-label="Швидкий період">
+              <option value="">Власний період</option>
+              <option value="today">Сьогодні</option>
+              <option value="yesterday">Вчора</option>
+              <option value="7d">Останні 7 днів</option>
+              <option value="30d">Останні 30 днів</option>
+              <option value="this_month">Цей місяць</option>
+              <option value="last_month">Минулий місяць</option>
+              <option value="this_year">Цей рік</option>
+            </select>
+            <input id="archiveFrom" type="date" aria-label="Дата від">
+            <input id="archiveTo" type="date" aria-label="Дата до">
+            <input id="archiveSearch" type="search" placeholder="Пошук">
+          </div>
+          <div class="control-group">
+            <span>Фільтри</span>
+            <input id="filterCustomer" type="search" placeholder="Покупець" list="customerOptions">
+            <input id="filterProduct" type="search" placeholder="Товар" list="productOptions">
+            <select id="filterPayment" aria-label="Оплата">
+              <option value="">Будь-яка оплата</option>
+            </select>
+            <input id="filterMinTotal" type="number" min="0" step="0.01" placeholder="Сума від">
+            <input id="filterMaxTotal" type="number" min="0" step="0.01" placeholder="Сума до">
+          </div>
+          <div class="control-group control-group--reports">
+            <span>Звіти CSV</span>
+            <input id="reportMonth" type="month" aria-label="Місяць звіту">
+            <a class="button button--quiet" id="csvMonth" href="api/report.csv?period=month">Місяць</a>
+            <input id="reportYear" type="number" min="2000" max="2100" step="1" aria-label="Рік звіту" placeholder="Рік">
+            <a class="button button--quiet" id="csvYear" href="api/report.csv?period=year">Рік</a>
+          </div>
+          <button class="button button--quiet archive-reset" id="archiveReset" type="button">Скинути</button>
+        </div>
+      </div>
+      <div class="archive-summary">
+        <span><strong id="archiveTotal">0 грн</strong> за період</span>
+        <span><strong id="archiveCount">0</strong> продажів</span>
+        <span><strong id="archiveGroups">0</strong> накладних</span>
+      </div>
+      <div class="active-filters" id="activeFilters"></div>
+    </section>
+
+    <section id="archiveInvoices" class="invoice-archive"></section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <datalist id="customerOptions"></datalist>
+  <datalist id="productOptions"></datalist>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="cloud-config.js" defer></script>
+  <script src="cloud.js" defer></script>
+  <script src="archive.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8f4">
+  <meta name="robots" content="noindex">
+  <title>Парник CRM</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="kicker">Облік продажів</p>
+      <h1 id="businessTitle">Парник CRM</h1>
+    </div>
+    <details class="actions-menu" open>
+      <summary class="button button--quiet actions-menu__toggle">Дії</summary>
+      <div class="topbar__actions">
+      <div class="action-group action-group--date">
+        <input id="workDate" type="date" aria-label="Дата">
+      </div>
+      <div class="action-group action-group--nav">
+        <a class="button button--section" href="archive.html">Архів</a>
+        <a class="button button--section" href="admin.html">Адмін</a>
+      </div>
+      <div class="action-group action-group--export">
+        <button class="button button--quiet" id="printBtn" type="button">Друк</button>
+        <button class="button button--quiet" id="downloadPdfBtn" type="button">PDF</button>
+        <button class="button button--quiet" id="downloadJpegBtn" type="button">JPEG</button>
+        <a class="button button--quiet" id="csvLink" href="api/export.csv">CSV</a>
+      </div>
+      </div>
+    </details>
+  </header>
+
+  <main class="shell">
+    <section class="entry-panel">
+      <form id="saleForm" class="sale-form" autocomplete="off">
+        <input type="hidden" id="saleId">
+        <label>
+          <span>Покупець</span>
+          <input id="customer" type="text" placeholder="Покупець" list="customerList">
+        </label>
+        <label class="field-product">
+          <span>Товар</span>
+          <input id="product" type="text" placeholder="Огірок" list="productList" required>
+        </label>
+        <label>
+          <span>Кількість</span>
+          <input id="quantity" type="number" min="0" step="0.01" inputmode="decimal" placeholder="2.5" required>
+        </label>
+        <label>
+          <span>Од.</span>
+          <input id="unit" type="text" placeholder="кг" required>
+        </label>
+        <label>
+          <span>Ціна</span>
+          <input id="price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="40" required>
+        </label>
+        <label>
+          <span>Сума</span>
+          <input id="total" type="text" value="0.00" readonly>
+        </label>
+        <label>
+          <span>Оплата</span>
+          <select id="payment">
+            <option>Готівка</option>
+            <option>Картка</option>
+            <option>Борг</option>
+            <option>Переказ</option>
+          </select>
+        </label>
+        <label class="field-note">
+          <span>Примітка</span>
+          <input id="note" type="text" placeholder="Наприклад: забере ввечері">
+        </label>
+        <div class="form-actions">
+          <button class="button button--primary" type="submit" id="saveBtn">Додати рядок</button>
+          <button class="button button--quiet" type="button" id="resetBtn">Очистити</button>
+        </div>
+      </form>
+      <div class="chips" id="productChips"></div>
+    </section>
+
+    <section class="stats-grid" aria-label="Підсумки дня">
+      <article class="stat">
+        <span>Сума дня</span>
+        <strong id="statTotal">0 грн</strong>
+      </article>
+      <article class="stat">
+        <span>Продажів</span>
+        <strong id="statCount">0</strong>
+      </article>
+      <article class="stat">
+        <span>Кількість</span>
+        <strong id="statQty">0</strong>
+      </article>
+      <article class="stat">
+        <span>Середній чек</span>
+        <strong id="statAvg">0 грн</strong>
+      </article>
+    </section>
+
+    <section class="workspace">
+      <div class="ledger">
+        <div class="section-head">
+          <h2>Продажі за день</h2>
+          <input id="search" type="search" placeholder="Пошук у таблиці">
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Час</th>
+                <th>Покупець</th>
+                <th>Товар</th>
+                <th>К-сть</th>
+                <th>Ціна</th>
+                <th>Сума</th>
+                <th>Оплата</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="salesBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <aside class="side">
+        <section class="invoice" id="invoice">
+          <div class="invoice__head">
+            <div>
+              <p class="kicker">Накладна</p>
+              <h2 id="invoiceTitle">Парник</h2>
+              <p id="ownerLine"></p>
+            </div>
+            <strong id="invoiceDate"></strong>
+          </div>
+          <div id="invoiceRows"></div>
+          <div class="invoice__total">
+            <span>Разом</span>
+            <strong id="invoiceTotal">0 грн</strong>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="section-head">
+            <h2>Товари</h2>
+            <button class="button button--quiet" id="saveProducts" type="button">Зберегти</button>
+          </div>
+          <div id="productsEditor" class="product-editor"></div>
+          <button class="button button--quiet full" id="addProduct" type="button">Додати товар</button>
+        </section>
+
+        <section class="panel">
+          <div class="section-head">
+            <h2>Налаштування</h2>
+            <button class="button button--quiet" id="saveSettings" type="button">Зберегти</button>
+          </div>
+          <label>
+            <span>Назва</span>
+            <input id="businessName" type="text">
+          </label>
+          <label>
+            <span>Рядок у накладній</span>
+            <input id="ownerSetting" type="text" placeholder="Телефон, ФОП або адреса">
+          </label>
+        </section>
+      </aside>
+    </section>
+  </main>
+
+  <datalist id="productList"></datalist>
+  <datalist id="customerList"></datalist>
+  <div class="loading" id="loading" aria-live="polite" aria-hidden="true">
+    <div class="loading__box">
+      <span class="loading__spinner"></span>
+      <strong>Завантаження</strong>
+      <small>Генеруємо накладну</small>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="cloud-config.js" defer></script>
+  <script src="cloud.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
