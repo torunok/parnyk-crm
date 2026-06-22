@@ -22,6 +22,17 @@ const els = {
   csvMonth: $("csvMonth"),
   csvYear: $("csvYear"),
   archiveReset: $("archiveReset"),
+  rollupMonthLabel: $("rollupMonthLabel"),
+  rollupMonthTotal: $("rollupMonthTotal"),
+  rollupMonthInvoices: $("rollupMonthInvoices"),
+  rollupMonthCount: $("rollupMonthCount"),
+  rollupYearLabel: $("rollupYearLabel"),
+  rollupYearTotal: $("rollupYearTotal"),
+  rollupYearInvoices: $("rollupYearInvoices"),
+  rollupYearCount: $("rollupYearCount"),
+  rollupAllTotal: $("rollupAllTotal"),
+  rollupAllInvoices: $("rollupAllInvoices"),
+  rollupAllCount: $("rollupAllCount"),
   archiveTotal: $("archiveTotal"),
   archiveCount: $("archiveCount"),
   archiveGroups: $("archiveGroups"),
@@ -32,7 +43,7 @@ const els = {
 
 const state = {
   settings: { currency: "грн", business_name: "Парник", owner_line: "" },
-  archive: { groups: [], summary: {}, count_groups: 0, options: {} },
+  archive: { groups: [], summary: {}, rollups: {}, count_groups: 0, options: {} },
 };
 
 function escapeHtml(value) {
@@ -120,6 +131,12 @@ function groupLabel(group) {
   return String(group.key).split("-").reverse().join(".");
 }
 
+function monthLabel(value) {
+  const [year, month] = String(value || "").split("-");
+  if (!year || !month) return "Цей місяць";
+  return new Date(Number(year), Number(month) - 1, 1).toLocaleDateString("uk-UA", { month: "long", year: "numeric" });
+}
+
 async function loadArchive() {
   const params = new URLSearchParams({
     period: els.archivePeriod.value,
@@ -143,6 +160,7 @@ async function loadArchive() {
   state.archive = {
     groups: archiveData.groups || [],
     summary: archiveData.summary || {},
+    rollups: archiveData.rollups || {},
     count_groups: archiveData.count_groups || 0,
     options: archiveData.options || {},
   };
@@ -154,6 +172,7 @@ function render() {
   els.archiveTotal.textContent = fmtMoney(archive.summary.total || 0);
   els.archiveCount.textContent = archive.summary.count || 0;
   els.archiveGroups.textContent = archive.count_groups || 0;
+  renderRollups();
   renderOptions();
   renderActiveFilters();
 
@@ -163,6 +182,24 @@ function render() {
   }
 
   els.archiveInvoices.innerHTML = archive.groups.map((group) => invoiceMarkup(group)).join("");
+}
+
+function renderRollups() {
+  const rollups = state.archive.rollups || {};
+  const month = rollups.month || {};
+  const year = rollups.year || {};
+  const all = rollups.all || {};
+  els.rollupMonthLabel.textContent = monthLabel(rollups.month_label);
+  els.rollupMonthTotal.textContent = fmtMoney(month.total || 0);
+  els.rollupMonthInvoices.textContent = month.invoices || 0;
+  els.rollupMonthCount.textContent = month.count || 0;
+  els.rollupYearLabel.textContent = rollups.year_label ? `${rollups.year_label} рік` : "Цей рік";
+  els.rollupYearTotal.textContent = fmtMoney(year.total || 0);
+  els.rollupYearInvoices.textContent = year.invoices || 0;
+  els.rollupYearCount.textContent = year.count || 0;
+  els.rollupAllTotal.textContent = fmtMoney(all.total || 0);
+  els.rollupAllInvoices.textContent = all.invoices || 0;
+  els.rollupAllCount.textContent = all.count || 0;
 }
 
 function updateCsvLinks() {

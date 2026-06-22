@@ -113,6 +113,30 @@
     };
   }
 
+  function makeTotalCard(rows) {
+    const summary = makeSummary(rows);
+    return {
+      total: summary.total,
+      count: summary.count,
+      invoices: new Set(rows.map((row) => row.date).filter(Boolean)).size,
+    };
+  }
+
+  function makeRollups(sales) {
+    const now = new Date();
+    const year = String(now.getFullYear());
+    const month = `${year}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    const monthRows = sales.filter((row) => monthKey(row.date) === month);
+    const yearRows = sales.filter((row) => yearKey(row.date) === year);
+    return {
+      month: makeTotalCard(monthRows),
+      year: makeTotalCard(yearRows),
+      all: makeTotalCard(sales),
+      month_label: month,
+      year_label: year,
+    };
+  }
+
   async function ensureAuth() {
     const sb = supabaseClient();
     const { data } = await sb.auth.getSession();
@@ -290,6 +314,7 @@
       to,
       groups,
       summary: makeSummary(rows),
+      rollups: makeRollups(sales),
       count_groups: groups.length,
       options: {
         customers: Array.from(options.customers).sort(),
