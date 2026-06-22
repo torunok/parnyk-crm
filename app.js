@@ -23,6 +23,7 @@ const els = {
   payment: $("payment"),
   note: $("note"),
   saveBtn: $("saveBtn"),
+  repeatBtn: $("repeatBtn"),
   resetBtn: $("resetBtn"),
   productChips: $("productChips"),
   productList: $("productList"),
@@ -40,6 +41,7 @@ const els = {
   invoiceTitle: $("invoiceTitle"),
   ownerLine: $("ownerLine"),
   invoiceDate: $("invoiceDate"),
+  invoiceNumber: $("invoiceNumber"),
   invoiceRows: $("invoiceRows"),
   invoiceTotal: $("invoiceTotal"),
   productsEditor: $("productsEditor"),
@@ -171,6 +173,16 @@ function fillForm(row) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+function recentDuplicate(payload) {
+  return state.sales.some((row) => row.customer === (payload.customer || "Покупець")
+    && row.product === payload.product
+    && Number(row.quantity) === Number(payload.quantity)
+    && Number(row.price) === Number(payload.price)
+    && row.payment === payload.payment
+    && row.created_at
+    && Date.now() - new Date(row.created_at).getTime() < 120000);
+}
+
 async function submitSale(event) {
   event.preventDefault();
   const payload = {
@@ -184,6 +196,7 @@ async function submitSale(event) {
     payment: els.payment.value,
     note: els.note.value,
   };
+  if (!state.editing && recentDuplicate(payload) && !confirm("Схожий рядок вже додавали щойно. Додати ще раз?")) return;
   try {
     const wasEditing = Boolean(state.editing);
     const data = await api("/api/sale", { method: "POST", body: JSON.stringify(payload) });
@@ -211,6 +224,23 @@ async function deleteSale(id) {
   } catch (err) {
     showToast(err.message);
   }
+}
+
+function repeatLastSale() {
+  const last = state.sales[state.sales.length - 1];
+  if (!last) {
+    showToast("Ще немає рядка для повторення");
+    return;
+  }
+  els.customer.value = last.customer;
+  els.product.value = last.product;
+  els.quantity.value = last.quantity;
+  els.unit.value = last.unit;
+  els.price.value = last.price;
+  els.payment.value = last.payment;
+  els.note.value = last.note || "";
+  calculateTotal();
+  els.quantity.focus();
 }
 
 function render() {
@@ -284,6 +314,7 @@ function renderInvoice() {
   els.invoiceTitle.textContent = state.settings.business_name || "Парник";
   els.ownerLine.textContent = state.settings.owner_line || "";
   els.invoiceDate.textContent = state.date.split("-").reverse().join(".");
+  els.invoiceNumber.textContent = `№ ${state.date.replaceAll("-", "")}`;
   if (!state.sales.length) {
     els.invoiceRows.innerHTML = `<p class="empty">Накладна заповниться після додавання продажів.</p>`;
   } else {
@@ -351,6 +382,11 @@ function invoiceCanvas() {
   drawText(ctx, "Накладна", 70, 44, { font: "700 24px Segoe UI", color: "#637066" });
   drawText(ctx, state.settings.business_name || "Парник", 70, 78, { font: "700 44px Segoe UI" });
   drawText(ctx, state.settings.owner_line || "", 70, 126, { font: "22px Segoe UI", color: "#637066" });
+  drawText(ctx, `№ ${state.date.replaceAll("-", "")}`, width - 70, 48, {
+    font: "700 24px Segoe UI",
+    color: "#637066",
+    align: "right",
+  });
   drawText(ctx, state.date.split("-").reverse().join("."), width - 70, 82, {
     font: "700 34px Segoe UI",
     align: "right",
@@ -532,6 +568,7 @@ function bind() {
   els.workDate.value = params.get("date") || today();
   els.workDate.addEventListener("change", () => load(els.workDate.value));
   els.saleForm.addEventListener("submit", submitSale);
+  els.repeatBtn.addEventListener("click", repeatLastSale);
   els.resetBtn.addEventListener("click", resetForm);
   els.quantity.addEventListener("input", calculateTotal);
   els.price.addEventListener("input", calculateTotal);

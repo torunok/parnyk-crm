@@ -7,7 +7,8 @@
   <meta name="robots" content="noindex">
   <title>Адмін · Парник CRM</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=20260622-2">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css?v=20260622-3">
 </head>
 <body>
   <header class="topbar">
@@ -21,6 +22,8 @@
         <div class="action-group action-group--nav">
           <a class="button button--section" href="./">Створити накладну</a>
           <a class="button button--section" href="archive.html">Архів</a>
+          <a class="button button--section" href="reports.html">Звіти</a>
+          <a class="button button--section" href="activity.html">Журнал</a>
         </div>
       </div>
     </details>
@@ -74,7 +77,8 @@
         <div class="admin-actions">
           <a class="button button--quiet" href="./">Нова накладна</a>
           <a class="button button--quiet" href="archive.html">Переглянути архів</a>
-          <a class="button button--quiet" href="archive.html?period=month">Звіт за місяць</a>
+          <a class="button button--quiet" href="reports.html">Звіт за місяць</a>
+          <a class="button button--quiet" href="api/backup.json">Завантажити backup</a>
         </div>
       </article>
     </section>
@@ -82,8 +86,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-  <script src="cloud-config.js?v=20260622-2" defer></script>
-  <script src="cloud.js?v=20260622-2" defer></script>
-  <script src="admin.js?v=20260622-2" defer></script>
+  <script src="cloud-config.js?v=20260622-3" defer></script>
+  <script src="cloud.js?v=20260622-3" defer></script>
+  <script src="admin.js?v=20260622-3" defer></script>
 </body>
 </html>

@@ -281,6 +281,56 @@ input[readonly] {
   margin: 16px 0;
 }
 
+.report-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.report-grid--wide {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.reports-controls {
+  grid-template-columns: minmax(260px, 360px) minmax(260px, 360px);
+}
+
+.report-list,
+.activity-list {
+  display: grid;
+  gap: 8px;
+}
+
+.report-row,
+.activity-row {
+  display: grid;
+  gap: 3px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fbfcf8;
+}
+
+.report-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+}
+
+.report-row small,
+.activity-row span,
+.activity-row small {
+  color: var(--muted);
+}
+
+.report-row small {
+  grid-column: 1 / -1;
+}
+
+.activity-row--action {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
 .archive-panel {
   padding: 16px;
   margin-bottom: 16px;
@@ -975,6 +1025,11 @@ th.num {
     grid-template-columns: 1fr;
   }
 
+  .report-grid,
+  .report-grid--wide {
+    grid-template-columns: 1fr;
+  }
+
   .archive-controls {
     grid-template-columns: 1fr 1fr;
   }
@@ -1069,6 +1124,20 @@ th.num {
     grid-template-columns: 1fr;
   }
 
+  .entry-panel {
+    padding: 12px;
+  }
+
+  .sale-form {
+    gap: 9px;
+  }
+
+  input,
+  select,
+  .button {
+    min-height: 46px;
+  }
+
   .stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1080,7 +1149,12 @@ th.num {
   }
 
   .form-actions {
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .form-actions .button--primary {
+    grid-column: 1 / -1;
   }
 
   .stats-grid {
@@ -1127,6 +1201,7 @@ th.num {
 
   .chip {
     flex: 0 0 auto;
+    min-height: 40px;
   }
 }
 
@@ -1139,7 +1214,16 @@ th.num {
     grid-template-columns: 1fr;
   }
 
+  .form-actions {
+    grid-template-columns: 1fr;
+  }
+
   .stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .activity-row--action,
+  .report-row {
     grid-template-columns: 1fr;
   }
 }

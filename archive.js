@@ -311,7 +311,7 @@ function invoiceMarkup(group) {
 
 async function deleteInvoice(period, key, label) {
   const scope = period === "day" ? "цю накладну" : "цю групу накладних";
-  if (!confirm(`Видалити ${scope}: ${label}? Цю дію не можна скасувати.`)) return;
+  if (!confirm(`Видалити ${scope}: ${label}? Рядки можна буде відновити в журналі.`)) return;
   try {
     await api("/api/invoice/delete", {
       method: "POST",

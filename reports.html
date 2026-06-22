@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8f4">
+  <meta name="robots" content="noindex">
+  <title>Звіти · Парник CRM</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css?v=20260622-3">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="kicker">Звіти</p>
+      <h1>Підсумки продажів</h1>
+    </div>
+    <details class="actions-menu" open>
+      <summary class="button button--quiet actions-menu__toggle">Дії</summary>
+      <div class="topbar__actions">
+        <div class="action-group action-group--nav">
+          <a class="button button--section" href="./">Накладна</a>
+          <a class="button button--section" href="archive.html">Архів</a>
+          <a class="button button--section" href="activity.html">Журнал</a>
+          <a class="button button--section" href="admin.html">Адмін</a>
+        </div>
+        <div class="action-group action-group--export">
+          <a class="button button--quiet" id="backupLink" href="api/backup.json">Backup</a>
+          <button class="button button--quiet" id="printReports" type="button">Друк</button>
+        </div>
+      </div>
+    </details>
+  </header>
+
+  <main class="shell reports-page">
+    <section class="archive-panel">
+      <div class="section-head archive-head">
+        <div>
+          <p class="kicker">Період</p>
+          <h2>Фільтр звіту</h2>
+        </div>
+        <div class="archive-controls reports-controls">
+          <div class="control-group">
+            <span>Швидко</span>
+            <select id="reportPeriod">
+              <option value="today">Сьогодні</option>
+              <option value="week">Цей тиждень</option>
+              <option value="month" selected>Цей місяць</option>
+              <option value="year">Цей рік</option>
+              <option value="custom">Власний період</option>
+            </select>
+            <input id="reportValue" type="month" aria-label="Місяць звіту">
+          </div>
+          <div class="control-group">
+            <span>Власний період</span>
+            <input id="reportFrom" type="date" aria-label="Дата від">
+            <input id="reportTo" type="date" aria-label="Дата до">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stats-grid" aria-label="Підсумки звіту">
+      <article class="stat"><span>Сума</span><strong id="reportTotal">0 грн</strong></article>
+      <article class="stat"><span>Продажів</span><strong id="reportCount">0</strong></article>
+      <article class="stat"><span>Кількість</span><strong id="reportQty">0</strong></article>
+      <article class="stat"><span>Середній чек</span><strong id="reportAvg">0 грн</strong></article>
+    </section>
+
+    <section class="report-grid">
+      <article class="panel">
+        <div class="section-head"><h2>По товарах</h2></div>
+        <div id="byProduct" class="report-list"></div>
+      </article>
+      <article class="panel">
+        <div class="section-head"><h2>По покупцях</h2></div>
+        <div id="byCustomer" class="report-list"></div>
+      </article>
+      <article class="panel">
+        <div class="section-head"><h2>По оплаті</h2></div>
+        <div id="byPayment" class="report-list"></div>
+      </article>
+      <article class="panel">
+        <div class="section-head"><h2>По днях</h2></div>
+        <div id="byDay" class="report-list"></div>
+      </article>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="cloud-config.js?v=20260622-3" defer></script>
+  <script src="cloud.js?v=20260622-3" defer></script>
+  <script src="reports.js?v=20260622-3" defer></script>
+</body>
+</html>

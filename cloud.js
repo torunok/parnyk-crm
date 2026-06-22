@@ -65,6 +65,7 @@
       note: row.note || "",
       created_at: row.created_at,
       updated_at: row.updated_at,
+      deleted_at: row.deleted_at || "",
     };
   }
 
@@ -89,6 +90,10 @@
       created_at: cleanText(payload.created_at, 30) || nowIso(),
       updated_at: nowIso(),
     };
+  }
+
+  function activeSales(rows) {
+    return rows.filter((row) => !row.deleted_at);
   }
 
   function makeSummary(rows) {
@@ -135,6 +140,20 @@
       month_label: month,
       year_label: year,
     };
+  }
+
+  async function logAction(action, label = "", saleId = "", details = {}) {
+    try {
+      await ensureAuth();
+      await supabaseClient().from("greenhouse_audit").insert({
+        action,
+        label: cleanText(label, 180),
+        sale_id: cleanText(saleId, 40),
+        details,
+      });
+    } catch (error) {
+      if (!String(error.message || "").includes("greenhouse_audit")) console.warn(error);
+    }
   }
 
   async function ensureAuth() {
@@ -242,7 +261,7 @@
 
   async function stateFor(dateValue = today()) {
     const [sales, products, settings] = await Promise.all([loadSales(), loadProducts(), loadSettings()]);
-    const rows = rowsForDate(sales, dateValue);
+    const rows = rowsForDate(activeSales(sales), dateValue);
     return { ok: true, date: dateValue, settings, products, sales: rows, summary: makeSummary(rows) };
   }
 
@@ -267,7 +286,7 @@
     const minTotal = params.get("min_total") ? money(params.get("min_total")) : null;
     const maxTotal = params.get("max_total") ? money(params.get("max_total")) : null;
     const options = { customers: new Set(), products: new Set(), payments: new Set() };
-    const rows = sales.filter((row) => {
+    const rows = activeSales(sales).filter((row) => {
       if (row.customer) options.customers.add(row.customer);
       if (row.product) options.products.add(row.product);
       if (row.payment) options.payments.add(row.payment);
@@ -314,7 +333,7 @@
       to,
       groups,
       summary: makeSummary(rows),
-      rollups: makeRollups(sales),
+      rollups: makeRollups(activeSales(sales)),
       count_groups: groups.length,
       options: {
         customers: Array.from(options.customers).sort(),
@@ -333,19 +352,22 @@
     const row = saleToDb(payload);
     const { error } = await supabaseClient().from("greenhouse_sales").upsert(row, { onConflict: "id" });
     if (error) throw new Error(error.message);
+    await logAction(payload.id ? "sale.update" : "sale.create", `${row.customer} · ${row.product}`, row.id, row);
     return stateFor(row.sale_date);
   }
 
   async function deleteSale(payload) {
     await ensureAuth();
-    const { error } = await supabaseClient().from("greenhouse_sales").delete().eq("id", payload.id);
-    if (error) throw new Error(error.message);
+    const { data: before } = await supabaseClient().from("greenhouse_sales").select("*").eq("id", payload.id).maybeSingle();
+    const { error } = await supabaseClient().from("greenhouse_sales").update({ deleted_at: nowIso(), updated_at: nowIso() }).eq("id", payload.id);
+    if (error) throw new Error(error.message.includes("deleted_at") ? "Потрібно застосувати оновлений supabase/schema.sql для відновлюваного видалення" : error.message);
+    if (before) await logAction("sale.delete", `${before.customer || ""} · ${before.product || ""}`, payload.id, saleFromDb(before));
     return stateFor(payload.date || today());
   }
 
   async function deleteInvoice(payload) {
     await ensureAuth();
-    let query = supabaseClient().from("greenhouse_sales").delete();
+    let query = supabaseClient().from("greenhouse_sales").update({ deleted_at: nowIso(), updated_at: nowIso() });
     if (payload.period === "year") {
       query = query.gte("sale_date", `${payload.key}-01-01`).lte("sale_date", `${payload.key}-12-31`);
     } else if (payload.period === "month") {
@@ -356,8 +378,18 @@
       query = query.eq("sale_date", payload.key);
     }
     const { error } = await query;
-    if (error) throw new Error(error.message);
+    if (error) throw new Error(error.message.includes("deleted_at") ? "Потрібно застосувати оновлений supabase/schema.sql для відновлюваного видалення" : error.message);
+    await logAction("invoice.delete", `${payload.period || "day"} ${payload.key}`, "", payload);
     return { ok: true };
+  }
+
+  async function restoreSale(payload) {
+    await ensureAuth();
+    const { data: before } = await supabaseClient().from("greenhouse_sales").select("*").eq("id", payload.id).maybeSingle();
+    const { error } = await supabaseClient().from("greenhouse_sales").update({ deleted_at: null, updated_at: nowIso() }).eq("id", payload.id);
+    if (error) throw new Error(error.message);
+    if (before) await logAction("sale.restore", `${before.customer || ""} · ${before.product || ""}`, payload.id, saleFromDb(before));
+    return stateFor(before?.sale_date || today());
   }
 
   async function saveProducts(payload) {
@@ -375,6 +407,7 @@
       const ins = await sb.from("greenhouse_products").insert(rows);
       if (ins.error) throw new Error(ins.error.message);
     }
+    await logAction("products.update", "Оновлено товари", "", { count: rows.length });
     return { ok: true, products: rows.map((r) => ({ name: r.name, unit: r.unit, price: r.price })) };
   }
 
@@ -389,7 +422,74 @@
     };
     const { error } = await supabaseClient().from("greenhouse_settings").upsert(row, { onConflict: "id" });
     if (error) throw new Error(error.message);
+    await logAction("settings.update", "Оновлено налаштування", "", row);
     return { ok: true, settings: { business_name: row.business_name, owner_line: row.owner_line, currency: row.currency } };
+  }
+
+  function reportRange(params) {
+    const period = params.get("period") || "month";
+    const value = params.get("value") || "";
+    const now = new Date();
+    let start = new Date(now);
+    let end = new Date(now);
+    if (period === "week") {
+      const day = (start.getDay() + 6) % 7;
+      start.setDate(start.getDate() - day);
+      end = new Date(start);
+      end.setDate(start.getDate() + 6);
+    } else if (period === "month") {
+      const [year, month] = (value || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`).split("-").map(Number);
+      start = new Date(year, month - 1, 1);
+      end = new Date(year, month, 0);
+    } else if (period === "year") {
+      const year = Number(value || now.getFullYear());
+      start = new Date(year, 0, 1);
+      end = new Date(year, 11, 31);
+    } else if (period === "custom") {
+      return { period, from: params.get("from") || "", to: params.get("to") || "" };
+    }
+    return { period, from: start.toISOString().slice(0, 10), to: end.toISOString().slice(0, 10) };
+  }
+
+  function reportsFromRows(sales, params) {
+    const range = reportRange(params);
+    const rows = activeSales(sales).filter((row) => (!range.from || row.date >= range.from) && (!range.to || row.date <= range.to));
+    const bucket = (fn) => {
+      const out = {};
+      rows.forEach((row) => {
+        const key = fn(row) || "-";
+        const item = out[key] || { label: key, count: 0, quantity: 0, total: 0 };
+        item.count += 1;
+        item.quantity = money(item.quantity + row.quantity);
+        item.total = money(item.total + row.total);
+        out[key] = item;
+      });
+      return Object.values(out).sort((a, b) => b.total - a.total);
+    };
+    return { ok: true, ...range, summary: makeSummary(rows), by_product: bucket((r) => r.product), by_customer: bucket((r) => r.customer), by_payment: bucket((r) => r.payment), by_day: bucket((r) => r.date) };
+  }
+
+  async function reportsFor(params) {
+    return reportsFromRows(await loadSales(), params);
+  }
+
+  async function activityFor() {
+    await ensureAuth();
+    let audit = [];
+    try {
+      const { data } = await supabaseClient().from("greenhouse_audit").select("*").order("created_at", { ascending: false }).limit(200);
+      audit = (data || []).map((row) => ({ id: row.id, time: row.created_at, action: row.action, label: row.label, sale_id: row.sale_id, details: row.details || {} }));
+    } catch (error) {
+      audit = [];
+    }
+    const sales = await loadSales();
+    return { ok: true, audit, deleted_sales: sales.filter((row) => row.deleted_at).sort((a, b) => String(b.deleted_at).localeCompare(String(a.deleted_at))).slice(0, 200) };
+  }
+
+  async function backupForDownload() {
+    const [sales, products, settings] = await Promise.all([loadSales(), loadProducts(), loadSettings()]);
+    const activity = await activityFor();
+    return { ok: true, version: 1, created_at: nowIso(), settings, products, sales, audit: activity.audit };
   }
 
   function csvLine(values) {
@@ -422,19 +522,31 @@
       const sales = await loadSales();
       if (url.pathname.endsWith("/export.csv")) {
         const date = url.searchParams.get("date") || today();
-        downloadText(csvForRows(rowsForDate(sales, date)), `greenhouse-${date}.csv`);
+        downloadText(csvForRows(rowsForDate(activeSales(sales), date)), `greenhouse-${date}.csv`);
         return;
       }
       const params = url.searchParams;
       let rows = [];
       if (params.get("period") === "month" && params.get("value")) {
-        rows = sales.filter((r) => monthKey(r.date) === params.get("value"));
+        rows = activeSales(sales).filter((r) => monthKey(r.date) === params.get("value"));
       } else if (params.get("period") === "year" && params.get("value")) {
-        rows = sales.filter((r) => yearKey(r.date) === params.get("value"));
+        rows = activeSales(sales).filter((r) => yearKey(r.date) === params.get("value"));
       } else {
         rows = archiveFromRows(sales, params).groups.flatMap((g) => g.sales);
       }
       downloadText(csvForRows(rows), "greenhouse-report.csv");
+    } catch (error) {
+      alert(error.message);
+    }
+  }
+
+  async function handleBackupClick(event) {
+    const link = event.target.closest('a[href*="api/backup.json"]');
+    if (!link || !enabled) return;
+    event.preventDefault();
+    try {
+      const data = await backupForDownload();
+      downloadText(JSON.stringify(data, null, 2), `greenhouse-backup-${today()}.json`);
     } catch (error) {
       alert(error.message);
     }
@@ -445,8 +557,12 @@
     const payload = parseBody(options);
     if (url.pathname === "/api/state") return stateFor(url.searchParams.get("date") || today());
     if (url.pathname === "/api/archive") return archiveFor(url.searchParams);
+    if (url.pathname === "/api/reports") return reportsFor(url.searchParams);
+    if (url.pathname === "/api/activity") return activityFor();
+    if (url.pathname === "/api/backup.json") return backupForDownload();
     if (url.pathname === "/api/sale") return saveSale(payload);
     if (url.pathname === "/api/sale/delete") return deleteSale(payload);
+    if (url.pathname === "/api/sale/restore") return restoreSale(payload);
     if (url.pathname === "/api/invoice/delete") return deleteInvoice(payload);
     if (url.pathname === "/api/products") return saveProducts(payload);
     if (url.pathname === "/api/settings") return saveSettings(payload);
@@ -454,4 +570,10 @@
   }
 
   document.addEventListener("click", handleCsvClick);
+  document.addEventListener("click", handleBackupClick);
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("service-worker.js").catch(() => {});
+    });
+  }
 })();

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8f4">
+  <meta name="robots" content="noindex">
+  <title>Журнал · Парник CRM</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css?v=20260622-3">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="kicker">Журнал</p>
+      <h1>Дії та відновлення</h1>
+    </div>
+    <details class="actions-menu" open>
+      <summary class="button button--quiet actions-menu__toggle">Дії</summary>
+      <div class="topbar__actions">
+        <div class="action-group action-group--nav">
+          <a class="button button--section" href="./">Накладна</a>
+          <a class="button button--section" href="archive.html">Архів</a>
+          <a class="button button--section" href="reports.html">Звіти</a>
+          <a class="button button--section" href="admin.html">Адмін</a>
+        </div>
+      </div>
+    </details>
+  </header>
+
+  <main class="shell reports-page">
+    <section class="report-grid report-grid--wide">
+      <article class="panel">
+        <div class="section-head"><h2>Останні дії</h2></div>
+        <div id="auditList" class="activity-list"></div>
+      </article>
+      <article class="panel">
+        <div class="section-head"><h2>Видалені рядки</h2></div>
+        <div id="deletedList" class="activity-list"></div>
+      </article>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="cloud-config.js?v=20260622-3" defer></script>
+  <script src="cloud.js?v=20260622-3" defer></script>
+  <script src="activity.js?v=20260622-3" defer></script>
+</body>
+</html>
