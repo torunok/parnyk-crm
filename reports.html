@@ -28,6 +28,8 @@
         <div class="action-group action-group--export">
           <a class="button button--quiet" id="backupLink" href="api/backup.json">Backup</a>
           <button class="button button--quiet" id="printReports" type="button">Друк</button>
+          <button class="button button--quiet" id="downloadPdfBtn" type="button">PDF</button>
+          <button class="button button--quiet" id="downloadJpegBtn" type="button">JPEG</button>
         </div>
       </div>
     </details>
@@ -88,6 +90,13 @@
     </section>
   </main>
 
+  <div class="loading" id="loading" aria-live="polite" aria-hidden="true">
+    <div class="loading__box">
+      <span class="loading__spinner"></span>
+      <strong>Завантаження</strong>
+      <small>Генеруємо звіт</small>
+    </div>
+  </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="cloud-config.js?v=20260622-3" defer></script>

@@ -1341,9 +1341,23 @@ th.num {
     display: none !important;
   }
 
+  .reports-page .archive-panel,
+  .reports-page .stats-grid,
+  .reports-page .panel,
   .archive-page .archive-panel,
   .archive-page .invoice-archive {
     display: block !important;
+  }
+
+  .reports-page .stats-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .reports-page .report-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
   }
 
   .archive-page .invoice--archive {
