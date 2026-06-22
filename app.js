@@ -314,7 +314,7 @@ function renderInvoice() {
   els.invoiceTitle.textContent = state.settings.business_name || "Парник";
   els.ownerLine.textContent = state.settings.owner_line || "";
   els.invoiceDate.textContent = state.date.split("-").reverse().join(".");
-  els.invoiceNumber.textContent = `№ ${state.date.replaceAll("-", "")}`;
+  els.invoiceNumber.textContent = `№ Н-${state.date.replaceAll("-", "")}`;
   if (!state.sales.length) {
     els.invoiceRows.innerHTML = `<p class="empty">Накладна заповниться після додавання продажів.</p>`;
   } else {
@@ -382,7 +382,7 @@ function invoiceCanvas() {
   drawText(ctx, "Накладна", 70, 44, { font: "700 24px Segoe UI", color: "#637066" });
   drawText(ctx, state.settings.business_name || "Парник", 70, 78, { font: "700 44px Segoe UI" });
   drawText(ctx, state.settings.owner_line || "", 70, 126, { font: "22px Segoe UI", color: "#637066" });
-  drawText(ctx, `№ ${state.date.replaceAll("-", "")}`, width - 70, 48, {
+  drawText(ctx, `№ Н-${state.date.replaceAll("-", "")}`, width - 70, 48, {
     font: "700 24px Segoe UI",
     color: "#637066",
     align: "right",
